@@ -59,6 +59,7 @@ class AppLocalizations {
   String get pleaseInputUsername => get('please_input_username');
   String get pleaseInputPassword => get('please_input_password');
   String get welcome => get('welcome');
+  String get rememberMe => get('remember_me');
 
   // ==================== 设置 ====================
   String get settings => get('settings');
@@ -74,6 +75,11 @@ class AppLocalizations {
   String get english => get('english');
   String get debugSettings => get('debug_settings');
   String get baseUrl => get('base_url');
+  String get activateMembership => get('activate_membership');
+  String get cardCode => get('card_code');
+  String get pleaseInputCardCode => get('please_input_card_code');
+  String get activate => get('activate');
+  String get freeCardCode => get('free_card_code');
 
   // ==================== 用户 ====================
   String get home => get('home');
@@ -81,6 +87,25 @@ class AppLocalizations {
   String get email => get('email');
   String get phone => get('phone');
   String get unknownUser => get('unknown_user');
+  String get profile => get('profile');
+  String get storyLink => get('story_link');
+  String get storyLinkHint => get('story_link_hint');
+  String get startReading => get('start_reading');
+  String get readingLoading => get('reading_loading');
+  String get readFailed => get('read_failed');
+  String get decryptFailed => get('decrypt_failed');
+  String get pleaseInputLink => get('please_input_link');
+  String get vipStatus => get('vip_status');
+  String get vipExpiry => get('vip_expiry');
+  String get joinDate => get('join_date');
+  String get lastLogin => get('last_login');
+  String get readingHistory => get('reading_history');
+  String get storiesCount => get('stories_count');
+  String get reread => get('reread');
+  String get unknownTime => get('unknown_time');
+  String get clipboardLinkDetected => get('clipboard_link_detected');
+  String get clipboardUseLink => get('clipboard_use_link');
+  String get clipboardConfirm => get('clipboard_confirm');
 }
 
 class _AppLocalizationsDelegate

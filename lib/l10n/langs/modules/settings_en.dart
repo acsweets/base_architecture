@@ -13,4 +13,9 @@ const Map<String, String> settingsEn = {
   'english': 'English',
   'debug_settings': 'Debug Settings',
   'base_url': 'Base URL',
+  'activate_membership': 'Activate Membership',
+  'card_code': 'Card Code',
+  'please_input_card_code': 'Please enter card code',
+  'activate': 'Activate',
+  'free_card_code': 'Free Card Code',
 };

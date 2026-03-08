@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../services/user_manager.dart';
 import '../pages/login_page.dart';
-import '../pages/home/home_page.dart';
-import '../pages/settings_page.dart';
+import '../pages/main_page.dart';
+import '../pages/settings/profile_page.dart';
+import '../pages/settings/activate_member_page.dart';
+import '../pages/settings/webview_page.dart';
 import '../widgets/app_button.dart';
 import 'routes.dart';
 
@@ -17,23 +19,20 @@ class AppRouter {
     initialLocation: Routes.home,
     debugLogDiagnostics: true,
     redirect: (context, state) {
-      // 暂时跳过登录验证，直接访问首页
+      final isLoggedIn = UserManager.instance.isLoggedIn;
+      final isLoginRoute = state.matchedLocation == Routes.login;
+
+      // 未登录且不在登录页，跳转到登录页
+      if (!isLoggedIn && !isLoginRoute) {
+        return Routes.login;
+      }
+
+      // 已登录且在登录页，跳转到首页
+      if (isLoggedIn && isLoginRoute) {
+        return Routes.home;
+      }
+
       return null;
-
-      // final isLoggedIn = UserManager.instance.isLoggedIn;
-      // final isLoginRoute = state.matchedLocation == Routes.login;
-
-      // // 未登录且不在登录页，跳转到登录页
-      // if (!isLoggedIn && !isLoginRoute) {
-      //   return Routes.login;
-      // }
-
-      // // 已登录且在登录页，跳转到首页
-      // if (isLoggedIn && isLoginRoute) {
-      //   return Routes.home;
-      // }
-
-      // return null;
     },
     routes: [
       GoRoute(
@@ -44,16 +43,35 @@ class AppRouter {
       GoRoute(
         path: Routes.home,
         name: Routes.homeName,
-        builder: (context, state) => const HomePage(),
+        builder: (context, state) => const MainPage(),
       ),
       GoRoute(
-        path: Routes.settings,
-        name: Routes.settingsName,
-        builder: (context, state) => const SettingsPage(),
+        path: Routes.profile,
+        name: Routes.profileName,
+        builder: (context, state) => const ProfilePage(),
+      ),
+      GoRoute(
+        path: Routes.activateMember,
+        name: Routes.activateMemberName,
+        builder: (context, state) => const ActivateMemberPage(),
+      ),
+      GoRoute(
+        path: Routes.freeCardCode,
+        name: Routes.freeCardCodeName,
+        builder: (context, state) {
+          final extra = state.extra;
+          String title = 'Free Card Code';
+          String url = '';
+          if (extra is Map<String, String>) {
+            title = extra['title'] ?? title;
+            url = extra['url'] ?? url;
+          }
+          return WebViewPage(title: title, url: url);
+        },
       ),
     ],
     errorBuilder: (context, state) => Scaffold(
-      appBar: AppBar(title: const Text('页面不存在')),
+      appBar: AppBar(title: const Text('Page Not Found')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -65,14 +83,14 @@ class AppRouter {
             ),
             const SizedBox(height: 16),
             Text(
-              '路径 ${state.uri} 不存在',
+              'Path ${state.uri} not found',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 24),
             AppButton.primary(
-              text: '返回首页',
+              text: 'Back to Home',
               onPressed: () => context.go(Routes.home),
             ),
           ],

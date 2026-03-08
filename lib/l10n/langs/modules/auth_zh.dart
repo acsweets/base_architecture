@@ -8,6 +8,7 @@ const Map<String, String> authZh = {
   'please_input_username': '请输入用户名',
   'please_input_password': '请输入密码',
   'welcome': '欢迎登录',
+  'remember_me': '记住我',
   'login_success': '登录成功',
   'login_failed': '登录失败',
 };

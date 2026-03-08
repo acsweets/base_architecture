@@ -25,14 +25,17 @@ class AppInit {
     // 1. 先初始化存储（其他服务依赖它）
     await StorageManager.init();
 
-    // 2. 并行初始化无依赖的服务
+    // 2. 初始化 HTTP Cookie 持久化（登录状态依赖 cookie）
+    await Http.client.initCookieJar();
+
+    // 3. 并行初始化无依赖的服务
     await Future.wait([
       _initThemeProvider(),
       _initLocaleProvider(),
       _initUserManager(),
     ]);
 
-    // 3. 配置全局回调
+    // 4. 配置全局回调
     _setupGlobalCallbacks();
   }
 
@@ -52,7 +55,7 @@ class AppInit {
 
   /// 配置全局回调
   static void _setupGlobalCallbacks() {
-    // Token 过期回调
+    // Session 过期回调（cookie-based 认证，session 失效时清除本地状态并跳转登录页）
     CodeHandler.instance.onTokenExpired = () async {
       await UserManager.instance.logout();
       AppRouter.router.go(Routes.login);

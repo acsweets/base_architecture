@@ -1,9 +1,17 @@
-import '../models/user_model.dart';
 import '../http/http.dart';
 import 'storage_manager.dart';
-import 'dart:convert';
+
+/// 登录结果
+class LoginResult {
+  final bool success;
+  final String message;
+
+  const LoginResult({required this.success, this.message = ''});
+}
 
 /// 用户管理单例
+/// 服务端使用 session/cookie 认证，登录状态通过本地标记 + cookie 共同判断。
+/// 登录成功后在本地存储标记，退出时清除标记和 cookie。
 class UserManager {
   static UserManager? _instance;
   UserManager._internal();
@@ -13,61 +21,108 @@ class UserManager {
     return _instance!;
   }
 
-  /// 当前用户信息
-  UserModel? _currentUser;
-  UserModel? get currentUser => _currentUser;
-
-  /// 是否已登录
+  /// 是否已登录（本地标记，配合 cookie 使用）
   bool get isLoggedIn {
-    final token = StorageManager.instance.getString(StorageKeys.token);
-    return token != null && token.isNotEmpty;
+    return StorageManager.instance.getBool(StorageKeys.isLoggedIn) ?? false;
   }
 
-  /// 初始化 - 从本地存储恢复用户信息
+  /// 初始化 - 恢复登录状态
   Future<void> init() async {
-    final userJson = StorageManager.instance.getString(StorageKeys.user);
-    if (userJson != null) {
-      _currentUser = UserModel.fromJson(json.decode(userJson));
-    }
+    // cookie 由 PersistCookieJar 自动持久化，无需额外恢复
   }
 
   /// 登录
-  Future<Result> login(String username, String password) async {
-    final result = await Http.userApi.login(username, password);
-
-    if (result.isSuccess && result.data != null) {
-      final data = result.data as Map<String, dynamic>;
-      final token = data['token'];
-      if (token != null) {
-        // 保存 token（拦截器会自动读取）
-        await StorageManager.instance.setString(StorageKeys.token, token);
-        await fetchUserInfo();
-      }
-    }
-
-    return result;
-  }
-
-  /// 获取用户信息
-  Future<Result> fetchUserInfo() async {
-    final result = await Http.userApi.getUserInfo();
-
-    if (result.isSuccess && result.data != null) {
-      final data = result.data as Map<String, dynamic>;
-      _currentUser = UserModel.fromJson(data);
-      await StorageManager.instance.setString(
-        StorageKeys.user,
-        json.encode(_currentUser!.toJson()),
+  /// 服务端通过 Set-Cookie 建立 session，成功标志：
+  /// - HTTP 302 重定向（Location 指向 dashboard 或 /）
+  /// - HTTP 200 但响应内容包含 dashboard/首页相关元素
+  /// 失败标志：响应 HTML 中仍包含登录表单或错误提示
+  Future<LoginResult> login(
+    String username,
+    String password, {
+    bool rememberMe = false,
+  }) async {
+    try {
+      final response = await Http.userApi.login(
+        username,
+        password,
+        rememberMe: rememberMe,
       );
-    }
 
-    return result;
+      final statusCode = response.statusCode ?? 0;
+      final body = response.data?.toString() ?? '';
+
+      // 判断登录成功：
+      // 1. 302 重定向（最常见的成功标志）
+      if (statusCode >= 300 && statusCode < 400) {
+        await _markLoggedIn();
+        return const LoginResult(success: true);
+      }
+
+      // 2. 200 但页面内容包含 dashboard/首页元素（已登录状态）
+      if (statusCode == 200) {
+        final isDashboard =
+            body.contains('dashboard') ||
+            body.contains('首页') ||
+            body.contains('nav-link');
+        final isStillLoginPage =
+            body.contains('用户登录') &&
+            body.contains('username') &&
+            body.contains('password');
+
+        if (isDashboard && !isStillLoginPage) {
+          await _markLoggedIn();
+          return const LoginResult(success: true);
+        }
+
+        // 仍在登录页，提取错误信息
+        final errorMsg = _extractFlashMessage(body);
+        return LoginResult(
+          success: false,
+          message: errorMsg.isNotEmpty ? errorMsg : 'Login failed',
+        );
+      }
+
+      return LoginResult(
+        success: false,
+        message: 'Unexpected status: $statusCode',
+      );
+    } catch (e) {
+      return LoginResult(success: false, message: e.toString());
+    }
   }
 
   /// 退出登录
+  /// 先调用服务端退出接口清除 session，再清除本地 cookie 和登录标记
   Future<void> logout() async {
-    _currentUser = null;
-    await StorageManager.instance.remove(StorageKeys.token);
-    await StorageManager.instance.remove(StorageKeys.user);
+    try {
+      await Http.userApi.logout();
+    } catch (_) {
+      // 即使接口失败也继续清除本地数据
+    }
+    await Http.client.clearCookies();
+    await StorageManager.instance.remove(StorageKeys.isLoggedIn);
+  }
+
+  /// 标记为已登录
+  Future<void> _markLoggedIn() async {
+    await StorageManager.instance.setBool(StorageKeys.isLoggedIn, true);
+  }
+
+  /// 从 HTML 中提取 flash 错误消息
+  /// 服务端在登录失败时通过 flash message 展示错误
+  String _extractFlashMessage(String html) {
+    // 匹配 flash-message 中的文本内容
+    final flashRegex = RegExp(r'flash-message[^>]*>([^<]+)<');
+    final match = flashRegex.firstMatch(html);
+    if (match != null) {
+      return match.group(1)?.trim() ?? '';
+    }
+    // 匹配 alert 类中的文本
+    final alertRegex = RegExp(r'class="alert[^"]*"[^>]*>([^<]+)<');
+    final alertMatch = alertRegex.firstMatch(html);
+    if (alertMatch != null) {
+      return alertMatch.group(1)?.trim() ?? '';
+    }
+    return '';
   }
 }

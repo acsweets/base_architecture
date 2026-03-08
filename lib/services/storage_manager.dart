@@ -87,6 +87,7 @@ class StorageKeys {
   static const String token = 'token';
   static const String user = 'user';
   static const String isFirstLaunch = 'is_first_launch';
+  static const String isLoggedIn = 'is_logged_in';
   static const String theme = 'theme';
   static const String language = 'language';
   static const String baseUrl = 'base_url';

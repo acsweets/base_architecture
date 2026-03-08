@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// 按钮类型
 enum AppButtonType {
-  /// 主要按钮（填充）
+  /// 主要按钮（填充，蓝色）
   primary,
 
   /// 次要按钮（边框）
@@ -15,7 +16,8 @@ enum AppButtonType {
   danger,
 }
 
-/// 通用按钮组件
+/// 通用按钮组件 - iOS 胶囊风格
+/// 默认高度 96.h，字体 28.sp，圆角 radius32（胶囊形）
 class AppButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -23,10 +25,10 @@ class AppButton extends StatelessWidget {
   final bool loading;
   final bool disabled;
   final double? width;
-  final double height;
-  final double borderRadius;
+  final double? height;
+  final double? borderRadius;
   final IconData? icon;
-  final double fontSize;
+  final double? fontSize;
 
   const AppButton({
     super.key,
@@ -36,13 +38,13 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.disabled = false,
     this.width,
-    this.height = 48,
-    this.borderRadius = 8,
+    this.height,
+    this.borderRadius,
     this.icon,
-    this.fontSize = 16,
+    this.fontSize,
   });
 
-  /// 主要按钮
+  /// 主要按钮（蓝色填充）
   const AppButton.primary({
     super.key,
     required this.text,
@@ -50,13 +52,13 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.disabled = false,
     this.width,
-    this.height = 48,
-    this.borderRadius = 8,
+    this.height,
+    this.borderRadius,
     this.icon,
-    this.fontSize = 16,
+    this.fontSize,
   }) : type = AppButtonType.primary;
 
-  /// 次要按钮
+  /// 次要按钮（边框）
   const AppButton.secondary({
     super.key,
     required this.text,
@@ -64,10 +66,10 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.disabled = false,
     this.width,
-    this.height = 48,
-    this.borderRadius = 8,
+    this.height,
+    this.borderRadius,
     this.icon,
-    this.fontSize = 16,
+    this.fontSize,
   }) : type = AppButtonType.secondary;
 
   /// 文字按钮
@@ -78,13 +80,13 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.disabled = false,
     this.width,
-    this.height = 48,
-    this.borderRadius = 8,
+    this.height,
+    this.borderRadius,
     this.icon,
-    this.fontSize = 16,
+    this.fontSize,
   }) : type = AppButtonType.text;
 
-  /// 危险按钮
+  /// 危险按钮（红色边框）
   const AppButton.danger({
     super.key,
     required this.text,
@@ -92,11 +94,20 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.disabled = false,
     this.width,
-    this.height = 48,
-    this.borderRadius = 8,
+    this.height,
+    this.borderRadius,
     this.icon,
-    this.fontSize = 16,
+    this.fontSize,
   }) : type = AppButtonType.danger;
+
+  /// 实际使用的高度（默认 96.h）
+  double get _height => height ?? 96.h;
+
+  /// 实际使用的圆角（默认胶囊形 32）
+  double get _borderRadius => borderRadius ?? 32.r;
+
+  /// 实际使用的字体大小（默认 28.sp）
+  double get _fontSize => fontSize ?? 28.sp;
 
   @override
   Widget build(BuildContext context) {
@@ -106,8 +117,8 @@ class AppButton extends StatelessWidget {
 
     Widget child = loading
         ? SizedBox(
-            width: 20,
-            height: 20,
+            width: 22.w,
+            height: 22.w,
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: type == AppButtonType.primary
@@ -120,10 +131,10 @@ class AppButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 20),
-                const SizedBox(width: 8),
+                Icon(icon, size: 22.w),
+                SizedBox(width: 8.w),
               ],
-              Text(text, style: TextStyle(fontSize: fontSize)),
+              Text(text, style: TextStyle(fontSize: _fontSize)),
             ],
           );
 
@@ -131,16 +142,17 @@ class AppButton extends StatelessWidget {
       case AppButtonType.primary:
         return SizedBox(
           width: width,
-          height: height,
+          height: _height,
           child: ElevatedButton(
             onPressed: isDisabled ? null : onPressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
               foregroundColor: Colors.white,
-              disabledBackgroundColor: primaryColor.withOpacity(0.5),
+              disabledBackgroundColor: primaryColor.withValues(alpha: 0.5),
               disabledForegroundColor: Colors.white70,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(borderRadius),
+                borderRadius: BorderRadius.circular(_borderRadius),
               ),
             ),
             child: child,
@@ -150,14 +162,15 @@ class AppButton extends StatelessWidget {
       case AppButtonType.secondary:
         return SizedBox(
           width: width,
-          height: height,
+          height: _height,
           child: OutlinedButton(
             onPressed: isDisabled ? null : onPressed,
             style: OutlinedButton.styleFrom(
               foregroundColor: primaryColor,
               side: BorderSide(color: isDisabled ? Colors.grey : primaryColor),
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(borderRadius),
+                borderRadius: BorderRadius.circular(_borderRadius),
               ),
             ),
             child: child,
@@ -167,13 +180,13 @@ class AppButton extends StatelessWidget {
       case AppButtonType.text:
         return SizedBox(
           width: width,
-          height: height,
+          height: _height,
           child: TextButton(
             onPressed: isDisabled ? null : onPressed,
             style: TextButton.styleFrom(
               foregroundColor: primaryColor,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(borderRadius),
+                borderRadius: BorderRadius.circular(_borderRadius),
               ),
             ),
             child: child,
@@ -183,14 +196,15 @@ class AppButton extends StatelessWidget {
       case AppButtonType.danger:
         return SizedBox(
           width: width,
-          height: height,
+          height: _height,
           child: OutlinedButton(
             onPressed: isDisabled ? null : onPressed,
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.red,
               side: BorderSide(color: isDisabled ? Colors.grey : Colors.red),
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(borderRadius),
+                borderRadius: BorderRadius.circular(_borderRadius),
               ),
             ),
             child: child,

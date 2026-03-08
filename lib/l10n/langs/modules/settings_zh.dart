@@ -13,4 +13,9 @@ const Map<String, String> settingsZh = {
   'english': 'English',
   'debug_settings': '调试设置',
   'base_url': '接口地址',
+  'activate_membership': '激活会员',
+  'card_code': '卡密',
+  'please_input_card_code': '请输入卡密',
+  'activate': '激活',
+  'free_card_code': '免费卡密',
 };

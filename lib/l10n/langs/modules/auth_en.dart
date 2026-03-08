@@ -8,6 +8,7 @@ const Map<String, String> authEn = {
   'please_input_username': 'Please enter username',
   'please_input_password': 'Please enter password',
   'welcome': 'Welcome',
+  'remember_me': 'Remember me',
   'login_success': 'Login successful',
   'login_failed': 'Login failed',
 };
