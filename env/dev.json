@@ -1,0 +1,7 @@
+{
+  "ENV": "dev",
+  "BASE_URL": "https://dev-api.example.com",
+  "APP_NAME": "Base Architecture Dev",
+  "ENABLE_LOG": true,
+  "ENABLE_PERFORMANCE": false
+}

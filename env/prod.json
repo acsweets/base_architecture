@@ -1,0 +1,7 @@
+{
+  "ENV": "prod",
+  "BASE_URL": "https://api.example.com",
+  "APP_NAME": "Base Architecture",
+  "ENABLE_LOG": false,
+  "ENABLE_PERFORMANCE": true
+}

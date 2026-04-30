@@ -6,6 +6,7 @@ import '../providers/locale_provider.dart';
 import '../http/http.dart';
 import '../router/app_router.dart';
 import '../router/routes.dart';
+import 'error_handler.dart';
 
 /// 应用初始化管理
 class AppInit {
@@ -22,17 +23,23 @@ class AppInit {
     // 确保 Flutter 绑定初始化
     WidgetsFlutterBinding.ensureInitialized();
 
+    // 0. 初始化全局异常捕获（必须在bindng之后、业务逻辑之前）
+    GlobalErrorHandler.init();
+
     // 1. 先初始化存储（其他服务依赖它）
     await StorageManager.init();
 
-    // 2. 并行初始化无依赖的服务
+    // 2. 恢复 baseUrl（必须在 HTTP 请求之前、存储初始化之后）
+    HttpConfig.restoreBaseUrl();
+
+    // 3. 并行初始化无依赖的服务
     await Future.wait([
       _initThemeProvider(),
       _initLocaleProvider(),
       _initUserManager(),
     ]);
 
-    // 3. 配置全局回调
+    // 4. 配置全局回调
     _setupGlobalCallbacks();
   }
 

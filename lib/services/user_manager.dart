@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../models/user_model.dart';
 import '../http/http.dart';
 import 'storage_manager.dart';
@@ -32,16 +33,33 @@ class UserManager {
   }
 
   /// 登录
-  Future<Result> login(String username, String password) async {
-    final result = await Http.userApi.login(username, password);
+  Future<Result<LoginResult>> login(
+    String username,
+    String password, {
+    CancelToken? cancelToken,
+  }) async {
+    final result = await Http.userApi.login(
+      username,
+      password,
+      cancelToken: cancelToken,
+    );
 
     if (result.isSuccess && result.data != null) {
-      final data = result.data as Map<String, dynamic>;
-      final token = data['token'];
-      if (token != null) {
-        // 保存 token（拦截器会自动读取）
-        await StorageManager.instance.setString(StorageKeys.token, token);
-        await fetchUserInfo();
+      final loginData = result.data!;
+
+      // 保存 token（拦截器会自动读取）
+      await StorageManager.instance.setString(
+        StorageKeys.token,
+        loginData.token,
+      );
+
+      // 如果登录接口直接返回了用户信息，直接使用
+      if (loginData.user != null) {
+        _currentUser = loginData.user;
+        await _saveUserToLocal();
+      } else {
+        // 否则单独拉取用户信息
+        await fetchUserInfo(cancelToken: cancelToken);
       }
     }
 
@@ -49,16 +67,12 @@ class UserManager {
   }
 
   /// 获取用户信息
-  Future<Result> fetchUserInfo() async {
-    final result = await Http.userApi.getUserInfo();
+  Future<Result<UserModel>> fetchUserInfo({CancelToken? cancelToken}) async {
+    final result = await Http.userApi.getUserInfo(cancelToken: cancelToken);
 
     if (result.isSuccess && result.data != null) {
-      final data = result.data as Map<String, dynamic>;
-      _currentUser = UserModel.fromJson(data);
-      await StorageManager.instance.setString(
-        StorageKeys.user,
-        json.encode(_currentUser!.toJson()),
-      );
+      _currentUser = result.data;
+      await _saveUserToLocal();
     }
 
     return result;
@@ -69,5 +83,15 @@ class UserManager {
     _currentUser = null;
     await StorageManager.instance.remove(StorageKeys.token);
     await StorageManager.instance.remove(StorageKeys.user);
+  }
+
+  /// 保存用户信息到本地
+  Future<void> _saveUserToLocal() async {
+    if (_currentUser != null) {
+      await StorageManager.instance.setString(
+        StorageKeys.user,
+        json.encode(_currentUser!.toJson()),
+      );
+    }
   }
 }

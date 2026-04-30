@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:easy_refresh/easy_refresh.dart';
 import 'base_controller.dart';
 import 'state_widgets.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.g.dart';
 
 /// 基础页面
 class BasePage<T extends BaseController> extends StatelessWidget {
@@ -206,7 +206,7 @@ class _BaseListPageContentState<T extends BaseListController>
                       processedText: l10n.refreshComplete,
                       failedText: l10n.refreshFailed,
                       noMoreText: l10n.noMore,
-                      messageText: l10n.lastUpdate,
+                      messageText: l10n.lastUpdate('%T'),
                     )
                   : null,
               footer: widget.enableLoadMore
@@ -218,7 +218,7 @@ class _BaseListPageContentState<T extends BaseListController>
                       processedText: l10n.loadComplete,
                       failedText: l10n.loadFailed,
                       noMoreText: l10n.noMore,
-                      messageText: l10n.lastUpdate,
+                      messageText: l10n.lastUpdate('%T'),
                     )
                   : null,
               onRefresh: widget.enableRefresh

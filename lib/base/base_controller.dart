@@ -1,38 +1,25 @@
 import 'package:flutter/material.dart';
 import 'page_state.dart';
 
-/// 基础控制器
-abstract class BaseController<T> extends ChangeNotifier {
+/// 状态管理公共基类
+///
+/// 封装 state / errorMsg / setLoading / setError 等通用逻辑，
+/// [BaseController] 和 [BaseListController] 继承它，避免重复代码。
+abstract class _BaseStateController extends ChangeNotifier {
   PageState _state = PageState.initial;
   String _errorMsg = '';
-  T? _data;
 
   PageState get state => _state;
   String get errorMsg => _errorMsg;
-  T? get data => _data;
 
-  /// 是否正在加载
   bool get isLoading => _state == PageState.loading;
-
-  /// 是否加载成功
   bool get isSuccess => _state == PageState.success;
-
-  /// 是否加载失败
   bool get isError => _state == PageState.error;
-
-  /// 是否为空
   bool get isEmpty => _state == PageState.empty;
 
   /// 设置加载中状态
   void setLoading() {
     _state = PageState.loading;
-    notifyListeners();
-  }
-
-  /// 设置成功状态
-  void setSuccess(T? data) {
-    _data = data;
-    _state = PageState.success;
     notifyListeners();
   }
 
@@ -49,14 +36,6 @@ abstract class BaseController<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 重置状态
-  void reset() {
-    _state = PageState.initial;
-    _errorMsg = '';
-    _data = null;
-    notifyListeners();
-  }
-
   /// 加载数据（子类实现）
   Future<void> loadData();
 
@@ -64,36 +43,53 @@ abstract class BaseController<T> extends ChangeNotifier {
   Future<void> refresh() => loadData();
 }
 
-/// 列表控制器
-abstract class BaseListController<T> extends ChangeNotifier {
-  PageState _state = PageState.initial;
-  String _errorMsg = '';
+/// 基础控制器（单对象数据）
+///
+/// 纯状态管理，不依赖任何网络库。
+/// 需要发网络请求的子类请混入 [RequestCancelMixin]。
+abstract class BaseController<T> extends _BaseStateController {
+  T? _data;
+
+  T? get data => _data;
+
+  /// 设置成功状态
+  void setSuccess(T? data) {
+    _data = data;
+    _state = PageState.success;
+    notifyListeners();
+  }
+
+  /// 重置状态
+  void reset() {
+    _state = PageState.initial;
+    _errorMsg = '';
+    _data = null;
+    notifyListeners();
+  }
+}
+
+/// 列表控制器（分页列表数据）
+///
+/// 纯状态管理，不依赖任何网络库。
+/// 需要发网络请求的子类请混入 [RequestCancelMixin]。
+///
+/// [pageSize] 可通过构造函数自定义，默认 20。
+abstract class BaseListController<T> extends _BaseStateController {
+  BaseListController({int pageSize = 20}) : _pageSize = pageSize;
+
   List<T> _list = [];
   int _page = 1;
-  int _pageSize = 20;
+  final int _pageSize;
   int? _total;
   bool _hasMore = true;
   bool _isLoadingMore = false;
 
-  PageState get state => _state;
-  String get errorMsg => _errorMsg;
   List<T> get list => _list;
   int get page => _page;
   int get pageSize => _pageSize;
   int? get total => _total;
   bool get hasMore => _hasMore;
   bool get isLoadingMore => _isLoadingMore;
-
-  bool get isLoading => _state == PageState.loading;
-  bool get isSuccess => _state == PageState.success;
-  bool get isError => _state == PageState.error;
-  bool get isEmpty => _state == PageState.empty;
-
-  /// 设置加载中状态
-  void setLoading() {
-    _state = PageState.loading;
-    notifyListeners();
-  }
 
   /// 设置成功状态
   void setSuccess(List<T> data, {int? total, bool hasMore = true}) {
@@ -114,6 +110,7 @@ abstract class BaseListController<T> extends ChangeNotifier {
   }
 
   /// 设置错误状态
+  @override
   void setError(String msg) {
     _errorMsg = msg;
     _state = PageState.error;
@@ -133,10 +130,8 @@ abstract class BaseListController<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 加载数据（子类实现）
-  Future<void> loadData();
-
   /// 刷新数据
+  @override
   Future<void> refresh() {
     _page = 1;
     _hasMore = true;
@@ -144,11 +139,28 @@ abstract class BaseListController<T> extends ChangeNotifier {
   }
 
   /// 加载更多
+  ///
+  /// 先递增页码再调 [loadData]。如果加载失败（loadData 抛异常
+  /// 或子类调了 setError），页码自动回退，确保下次重试不丢页。
   Future<void> loadMore() async {
     if (!_hasMore || _isLoadingMore) return;
     _isLoadingMore = true;
     _page++;
     notifyListeners();
-    await loadData();
+
+    bool failed = false;
+    try {
+      await loadData();
+      // loadData 正常返回后，检查子类是否调了 setError
+      failed = _state == PageState.error;
+    } catch (_) {
+      // loadData 抛异常但没调 setError，也算失败
+      failed = true;
+      _isLoadingMore = false;
+    }
+
+    if (failed) {
+      _page--;
+    }
   }
 }

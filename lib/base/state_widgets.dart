@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'page_state.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.g.dart';
 import '../utils/app_colors.dart';
 
 /// 状态组件

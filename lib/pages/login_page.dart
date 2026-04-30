@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../services/user_manager.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.g.dart';
 import '../router/routes.dart';
 import '../widgets/app_button.dart';
 import '../utils/app_colors.dart';

@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../config/env_config.dart';
 import '../providers/theme_provider.dart';
 import '../providers/locale_provider.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.g.dart';
 import '../services/user_manager.dart';
 import '../http/http_config.dart';
 import '../router/routes.dart';
@@ -122,9 +122,31 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           Divider(color: context.dividerColor),
 
-          // Debug 模式下显示 BaseUrl 设置
-          if (kDebugMode) ...[
+          // 非生产环境下显示调试设置
+          if (EnvConfig.isDebugAllowed) ...[
             _buildSectionTitle(l10n.debugSettings),
+
+            // 当前环境信息
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildEnvRow('ENV', EnvConfig.envName),
+                      _buildEnvRow('BASE_URL', HttpConfig.baseUrl),
+                      _buildEnvRow('DEFAULT_URL', EnvConfig.baseUrl),
+                      _buildEnvRow('LOG', EnvConfig.enableLog ? 'ON' : 'OFF'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // BaseUrl 修改
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
@@ -132,18 +154,43 @@ class _SettingsPageState extends State<SettingsPage> {
                 decoration: InputDecoration(
                   labelText: l10n.baseUrl,
                   border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: Icon(Icons.save, color: context.primaryColor),
-                    onPressed: () {
-                      HttpConfig.setBaseUrl(_baseUrlController.text.trim());
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            '${l10n.baseUrl}: ${_baseUrlController.text}',
-                          ),
-                        ),
-                      );
-                    },
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 保存按钮
+                      IconButton(
+                        icon: Icon(Icons.save, color: context.primaryColor),
+                        tooltip: l10n.save,
+                        onPressed: () {
+                          HttpConfig.setBaseUrl(_baseUrlController.text.trim());
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '${l10n.baseUrl}: ${_baseUrlController.text}',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      // 重置按钮
+                      IconButton(
+                        icon: Icon(Icons.restore, color: context.textHintColor),
+                        tooltip: 'Reset',
+                        onPressed: () {
+                          HttpConfig.resetBaseUrl();
+                          setState(() {
+                            _baseUrlController.text = HttpConfig.baseUrl;
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Reset to default: ${HttpConfig.baseUrl}',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -177,6 +224,39 @@ class _SettingsPageState extends State<SettingsPage> {
           fontWeight: FontWeight.bold,
           color: context.primaryColor,
         ),
+      ),
+    );
+  }
+
+  Widget _buildEnvRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: context.textSecondaryColor,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 12,
+                color: context.textPrimaryColor,
+                fontFamily: 'monospace',
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }

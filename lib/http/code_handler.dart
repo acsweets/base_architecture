@@ -1,5 +1,3 @@
-import '../utils/toast_util.dart';
-
 /// 业务状态码定义
 class ApiCode {
   static const int success = 0;
@@ -23,6 +21,9 @@ class ApiCode {
 }
 
 /// 状态码处理器
+///
+/// 只处理需要全局响应的业务码（如 token 过期跳转），不做任何 UI 操作（Toast）。
+/// Toast 提示由调用方（Controller / Page）根据 Result.isError 自行决定。
 class CodeHandler {
   static CodeHandler? _instance;
   CodeHandler._internal();
@@ -35,10 +36,11 @@ class CodeHandler {
   /// Token 过期回调
   Function? onTokenExpired;
 
-  /// 处理状态码，返回是否需要继续处理
-  bool handleCode(int code, String? msg, {bool showToast = true}) {
-    final message = msg ?? _getDefaultMessage(code);
-
+  /// 处理状态码，返回是否为成功码
+  ///
+  /// 仅处理需要全局拦截的逻辑（如 token 过期跳登录页），
+  /// 不弹 Toast，不做任何 UI 操作。
+  bool handleCode(int code, String? msg) {
     switch (code) {
       case ApiCode.success:
       case ApiCode.success200:
@@ -46,36 +48,16 @@ class CodeHandler {
 
       case ApiCode.tokenExpired:
       case ApiCode.tokenInvalid:
-        if (showToast) ToastUtil.error(message);
         onTokenExpired?.call();
         return false;
 
-      case ApiCode.noPermission:
-        if (showToast) ToastUtil.error(message);
-        return false;
-
-      case ApiCode.paramError:
-      case ApiCode.notFound:
-      case ApiCode.serverError:
-      case ApiCode.userNotExist:
-      case ApiCode.passwordError:
-      case ApiCode.accountDisabled:
-      case ApiCode.frequentRequest:
-        if (showToast) ToastUtil.error(message);
-        return false;
-
       default:
-        if (code != ApiCode.success && code != ApiCode.success200) {
-          if (showToast && message.isNotEmpty) {
-            ToastUtil.error(message);
-          }
-        }
-        return code == ApiCode.success || code == ApiCode.success200;
+        return false;
     }
   }
 
-  /// 获取默认提示信息
-  String _getDefaultMessage(int code) {
+  /// 获取默认提示信息（供调用方使用）
+  static String getDefaultMessage(int code) {
     switch (code) {
       case ApiCode.success:
       case ApiCode.success200:

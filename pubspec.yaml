@@ -46,6 +46,7 @@ dependencies:
   event_bus: ^2.0.0
   flutter_screenutil: ^5.9.0
   logger: ^2.4.0
+  connectivity_plus: ^6.1.4
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +64,8 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

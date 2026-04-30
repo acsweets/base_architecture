@@ -1,0 +1,7 @@
+{
+  "ENV": "staging",
+  "BASE_URL": "https://staging-api.example.com",
+  "APP_NAME": "Base Architecture Staging",
+  "ENABLE_LOG": true,
+  "ENABLE_PERFORMANCE": true
+}
